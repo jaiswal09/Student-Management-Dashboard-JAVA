@@ -1,0 +1,31 @@
+API Testing Commands (cURL)
+These commands assume your Spring Boot application is running on http://localhost:8080.
+
+1. CREATE (POST) - Add a New Student
+This command creates a new student named 'Jia Li' with ID 1 (or the next available ID).
+
+curl -X POST http://localhost:8080/api/students \
+-H "Content-Type: application/json" \
+-d '{"name": "Jia Li", "age": 20, "major": "Computer Science"}'
+
+2. READ ALL (GET) - Retrieve All Students
+This retrieves the complete list of students currently in the H2 database.
+
+curl -X GET http://localhost:8080/api/students
+
+3. READ ONE (GET) - Retrieve Student by ID
+This retrieves the specific student with ID 1. Adjust the ID as necessary based on your database contents.
+
+curl -X GET http://localhost:8080/api/students/1
+
+4. UPDATE (PUT) - Modify an Existing Student
+This updates the student with ID 1, changing their major and age.
+
+curl -X PUT http://localhost:8080/api/students/1 \
+-H "Content-Type: application/json" \
+-d '{"name": "Jia Li", "age": 21, "major": "Software Engineering"}'
+
+5. DELETE (DELETE) - Remove a Student
+This permanently deletes the student with ID 1. If successful, it returns a 204 No Content response.
+
+curl -X DELETE http://localhost:8080/api/students/1

@@ -1,0 +1,33 @@
+# Student Management Project Setup Guide
+
+This guide details the steps required to set up and run both the Spring Boot backend and the HTML/JavaScript frontend locally.
+
+## 1. Prerequisites
+
+You must have the following installed:
+* **JDK (Java Development Kit)**: Version 21 or newer.
+* **Maven**: For building the Java project.
+* **Web Server**: A tool like the **Live Server** extension for VS Code to serve the `index.html` file.
+
+## 2. Running the Spring Boot Backend (API Server)
+
+The backend runs on port `8080` using an in-memory H2 database.
+
+1.  **Open Terminal:** Navigate to the root directory of your project (`.../student`).
+2.  **Run the Application:**
+    ```bash
+    ./mvnw spring-boot:run
+    ```
+3.  **Verification:** The console should confirm that Tomcat is running on port `8080`.
+
+## 3. Running the HTML Frontend (Client)
+
+The frontend must be served from a web server (like Live Server) to handle cross-origin requests.
+
+1.  **Locate the File:** Find the `index.html` file.
+2.  **Start Web Server:** Open `index.html` using your local web server tool (e.g., **Open with Live Server**).
+3.  **Check URL:** The client should be accessible at a URL like `http://127.0.0.1:5500/index.html`.
+
+## 4. Troubleshooting (CORS)
+
+If you encounter **CORS errors** (e.g., "Access-Control-Allow-Origin"), confirm that your `StudentApplication.java` file contains the explicit allowed origin: `http://127.0.0.1:5500`.

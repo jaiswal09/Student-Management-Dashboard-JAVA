@@ -90,4 +90,19 @@ public class StudentController {
             return new ResponseEntity<>(HttpStatus.NOT_FOUND);
         }
     }
+
+    // 4. DELETE API (DELETE)
+    // **THIS IS THE MISSING METHOD TO FIX YOUR 'DELETE is not supported' ERROR**
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> deleteStudent(@PathVariable Long id) {
+        boolean deleted = studentService.deleteStudent(id);
+
+        if (deleted) {
+            // Successful deletion, returns a 204 No Content status
+            return new ResponseEntity<>(HttpStatus.NO_CONTENT);
+        } else {
+            // Student not found, returns a 404 Not Found status
+            return new ResponseEntity<>(HttpStatus.NOT_FOUND);
+        }
+    }
 }

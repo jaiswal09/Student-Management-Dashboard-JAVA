@@ -9,28 +9,33 @@ import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 @SpringBootApplication
 public class StudentApplication {
 
-	public static void main(String[] args) {
-		SpringApplication.run(StudentApplication.class, args);
-	}
+    public static void main(String[] args) {
+        SpringApplication.run(StudentApplication.class, args);
+    }
 
-	/**
-	 * Configuration to enable aggressive CORS (Cross-Origin Resource Sharing).
-	 * We add maxAge to help cache the preflight response, which is often 
-	 * necessary for non-simple methods like PUT and DELETE when running a 
-	 * local HTML client (file://).
-	 */
-	@Bean
-	public WebMvcConfigurer corsConfigurer() {
-		return new WebMvcConfigurer() {
-			@Override
-			public void addCorsMappings(CorsRegistry registry) {
-				registry.addMapping("/api/**") // Apply this policy to all /api endpoints
-						.allowedOrigins("*") 
-						.allowedMethods("GET", "POST", "PUT", "DELETE", "OPTIONS") 
-						.allowedHeaders("*")
-						.allowCredentials(false) 
-						.maxAge(3600); // Cache preflight response for 1 hour
-			}
-		};
-	}
+    /**
+     * Configuration to enable definitive CORS (Cross-Origin Resource Sharing).
+     * This explicitly allows common local development origins to fix the "Access-Control-Allow-Origin" error.
+     */
+    @Bean
+    public WebMvcConfigurer corsConfigurer() {
+        return new WebMvcConfigurer() {
+            @Override
+            public void addCorsMappings(CorsRegistry registry) {
+                registry.addMapping("/api/**") // Apply this policy to all /api endpoints
+                        .allowedOrigins(
+                            "http://localhost:3000",
+                            "http://localhost:8080",
+                            "http://localhost:5500",
+                            "http://127.0.0.1:5500", // Your specific origin
+                            "http://127.0.0.1:8080",
+                            "null"
+                        ) 
+                        .allowedMethods("GET", "POST", "PUT", "DELETE", "OPTIONS") 
+                        .allowedHeaders("*")
+                        .allowCredentials(false) 
+                        .maxAge(3600); // Cache preflight response for 1 hour
+            }
+        };
+    }
 }
