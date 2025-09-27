@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Student Management System (Frontend)</title>
+    <!-- Load Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        'primary': '#4f46e5',
+                        'secondary': '#f97316',
+                        'edit': '#0ea5e9', // Custom color for the Edit button/modal
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Custom scrollbar styling for a cleaner look */
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-thumb { background-color: #9ca3af; border-radius: 4px; }
+        
+        /* Modal styling for dark overlay */
+        .modal-overlay {
+            background-color: rgba(0, 0, 0, 0.6);
+            backdrop-filter: blur(2px);
+        }
+    </style>
+</head>
+<body class="bg-gray-50 min-h-screen p-4 sm:p-8 font-sans">
+
+    <div id="app-container" class="max-w-4xl mx-auto">
+        <header class="text-center mb-10">
+            <h1 class="text-4xl font-extrabold text-primary mb-2">Student Management Dashboard</h1>
+            <p class="text-lg text-gray-600">Connected to Spring Boot API on <code class="bg-gray-200 px-2 py-1 rounded">http://localhost:8080/api/students</code></p>
+            <div id="message-box" class="mt-4 p-3 rounded-lg text-sm transition-all duration-300 hidden"></div>
+        </header>
+
+        <!-- New Student Registration Form (Create) -->
+        <section class="bg-white p-6 rounded-xl shadow-lg mb-8 border border-gray-200">
+            <h2 class="text-2xl font-semibold text-gray-700 mb-4 border-b pb-2">Register New Student</h2>
+            <form id="registration-form" class="grid grid-cols-1 md:grid-cols-4 gap-4">
+                <input type="text" id="name" placeholder="Name" required class="col-span-1 md:col-span-1 p-3 border border-gray-300 rounded-lg focus:ring-secondary focus:border-secondary">
+                <input type="number" id="age" placeholder="Age" required min="16" max="99" class="col-span-1 md:col-span-1 p-3 border border-gray-300 rounded-lg focus:ring-secondary focus:border-secondary">
+                <input type="text" id="major" placeholder="Major" required class="col-span-1 md:col-span-1 p-3 border border-gray-300 rounded-lg focus:ring-secondary focus:border-secondary">
+                <button type="submit" class="col-span-1 bg-secondary text-white font-bold py-3 px-4 rounded-lg hover:bg-orange-600 transition duration-150 shadow-md">
+                    Add Student
+                </button>
+            </form>
+        </section>
+
+        <!-- Student List Table (Read) -->
+        <section class="bg-white p-6 rounded-xl shadow-lg border border-gray-200">
+            <h2 class="text-2xl font-semibold text-gray-700 mb-4 border-b pb-2">Current Students</h2>
+            <div class="overflow-x-auto">
+                <table class="min-w-full divide-y divide-gray-200">
+                    <thead class="bg-gray-50">
+                        <tr>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">ID</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Name</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Age</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Major</th>
+                            <th class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="student-table-body" class="bg-white divide-y divide-gray-200">
+                        <!-- Student rows will be injected here -->
+                    </tbody>
+                </table>
+            </div>
+            <p id="loading-message" class="text-center text-gray-500 py-4">Loading students...</p>
+            <p id="empty-message" class="text-center text-gray-500 py-4 hidden">No students found. Add one above!</p>
+        </section>
+    </div>
+
+    <!-- Edit Modal (Update) -->
+    <div id="edit-modal" class="fixed inset-0 z-50 flex items-center justify-center modal-overlay hidden">
+        <div class="bg-white p-8 rounded-xl shadow-2xl max-w-lg w-full transform transition-all duration-300" onclick="event.stopPropagation()">
+            <h2 class="text-2xl font-bold text-edit mb-6">Edit Student <span id="edit-student-id"></span></h2>
+            <form id="edit-form" class="space-y-4">
+                <input type="hidden" id="edit-id">
+                <div>
+                    <label for="edit-name" class="block text-sm font-medium text-gray-700 mb-1">Name</label>
+                    <input type="text" id="edit-name" required class="w-full p-3 border border-gray-300 rounded-lg focus:ring-edit focus:border-edit">
+                </div>
+                <div>
+                    <label for="edit-age" class="block text-sm font-medium text-gray-700 mb-1">Age</label>
+                    <input type="number" id="edit-age" required min="16" max="99" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-edit focus:border-edit">
+                </div>
+                <div>
+                    <label for="edit-major" class="block text-sm font-medium text-gray-700 mb-1">Major</label>
+                    <input type="text" id="edit-major" required class="w-full p-3 border border-gray-300 rounded-lg focus:ring-edit focus:border-edit">
+                </div>
+                <div class="flex justify-end space-x-3 pt-4">
+                    <button type="button" onclick="closeEditModal()" class="px-4 py-2 bg-gray-300 text-gray-800 rounded-lg hover:bg-gray-400 transition duration-150 font-semibold">Cancel</button>
+                    <button type="submit" class="px-4 py-2 bg-edit text-white rounded-lg hover:bg-blue-600 transition duration-150 font-semibold shadow-md">Save Changes</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+
+    <script>
+        const API_BASE_URL = 'http://localhost:8080/api/students';
+        const tableBody = document.getElementById('student-table-body');
+        const registrationForm = document.getElementById('registration-form');
+        const editForm = document.getElementById('edit-form');
+        const editModal = document.getElementById('edit-modal');
+        const messageBox = document.getElementById('message-box');
+        const loadingMessage = document.getElementById('loading-message');
+        const emptyMessage = document.getElementById('empty-message');
+
+        // --- Utility Functions ---
+
+        function showMessage(msg, type) {
+            messageBox.textContent = msg;
+            messageBox.classList.remove('hidden', 'bg-red-100', 'text-red-800', 'bg-green-100', 'text-green-800');
+            
+            if (type === 'success') {
+                messageBox.classList.add('bg-green-100', 'text-green-800');
+            } else {
+                messageBox.classList.add('bg-red-100', 'text-red-800');
+            }
+
+            setTimeout(() => {
+                messageBox.classList.add('hidden');
+            }, 5000);
+        }
+
+        function openEditModal(student) {
+            document.getElementById('edit-id').value = student.id;
+            document.getElementById('edit-name').value = student.name;
+            document.getElementById('edit-age').value = student.age;
+            document.getElementById('edit-major').value = student.major;
+            document.getElementById('edit-student-id').textContent = `(ID: ${student.id})`;
+            editModal.classList.remove('hidden');
+        }
+
+        function closeEditModal() {
+            editModal.classList.add('hidden');
+        }
+
+
+        // --- API Interaction Functions (CRUD) ---
+
+        async function fetchStudents() {
+            loadingMessage.classList.remove('hidden');
+            emptyMessage.classList.add('hidden');
+            tableBody.innerHTML = ''; 
+
+            try {
+                const response = await fetch(API_BASE_URL);
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+                const students = await response.json();
+                renderStudents(students);
+            } catch (error) {
+                console.error('Error fetching students:', error);
+                showMessage('Failed to connect to the backend API. Is your Spring Boot app running?', 'error');
+                emptyMessage.classList.remove('hidden');
+            } finally {
+                loadingMessage.classList.add('hidden');
+            }
+        }
+
+        async function deleteStudent(id) {
+            try {
+                const response = await fetch(`${API_BASE_URL}/${id}`, {
+                    method: 'DELETE',
+                });
+
+                if (response.ok || response.status === 204) {
+                    showMessage(`Student with ID ${id} deleted successfully.`, 'success');
+                    fetchStudents(); // Refresh the list
+                } else {
+                    throw new Error(`Failed to delete student. Status: ${response.status}`);
+                }
+            } catch (error) {
+                console.error('Error deleting student:', error);
+                // This message is updated to reflect the CORS fix we are applying
+                showMessage(`Error deleting student. Check server console for CORS/network errors.`, 'error');
+            }
+        }
+
+        async function addStudent(studentData) {
+            try {
+                const response = await fetch(API_BASE_URL, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(studentData),
+                });
+
+                if (response.ok) {
+                    const newStudent = await response.json();
+                    showMessage(`Student '${newStudent.name}' added successfully (ID: ${newStudent.id}).`, 'success');
+                    registrationForm.reset();
+                    fetchStudents(); 
+                } else {
+                    const errorDetails = await response.text();
+                    throw new Error(`Failed to add student. Server response: ${response.status} - ${errorDetails}`);
+                }
+            } catch (error) {
+                console.error('Error adding student:', error);
+                showMessage(`Error adding student: ${error.message.substring(0, 100)}...`, 'error');
+            }
+        }
+        
+        async function updateStudent(id, studentData) {
+            try {
+                const response = await fetch(`${API_BASE_URL}/${id}`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(studentData),
+                });
+
+                if (response.ok) {
+                    const updatedStudent = await response.json();
+                    showMessage(`Student '${updatedStudent.name}' (ID: ${updatedStudent.id}) updated successfully.`, 'success');
+                    closeEditModal();
+                    fetchStudents(); 
+                } else {
+                    const errorDetails = await response.text();
+                    throw new Error(`Failed to update student. Server response: ${response.status} - ${errorDetails}`);
+                }
+            } catch (error) {
+                console.error('Error updating student:', error);
+                showMessage(`Error updating student. Check server console.`, 'error');
+            }
+        }
+
+
+        // --- Rendering Logic ---
+
+        function renderStudents(students) {
+            tableBody.innerHTML = ''; 
+            if (students.length === 0) {
+                emptyMessage.classList.remove('hidden');
+                return;
+            }
+            emptyMessage.classList.add('hidden');
+
+            students.forEach(student => {
+                const row = document.createElement('tr');
+                row.className = 'hover:bg-gray-100 transition-colors duration-150';
+                
+                row.innerHTML = `
+                    <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">${student.id}</td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-700">${student.name}</td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-700">${student.age}</td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-700">${student.major}</td>
+                    <td class="px-6 py-4 whitespace-nowrap text-right text-sm font-medium space-x-2">
+                        <button 
+                            data-student='${JSON.stringify(student)}' 
+                            class="edit-btn text-edit hover:text-blue-700 font-semibold transition-colors duration-150 p-2 rounded-lg hover:bg-blue-50"
+                            title="Edit Student ${student.id}"
+                        >
+                            Edit
+                        </button>
+                        <button 
+                            data-student-id="${student.id}" 
+                            class="delete-btn text-red-600 hover:text-red-900 font-semibold transition-colors duration-150 p-2 rounded-lg hover:bg-red-50"
+                            title="Delete Student ${student.id}"
+                        >
+                            Delete
+                        </button>
+                    </td>
+                `;
+                tableBody.appendChild(row);
+            });
+
+            // Attach event listeners to the new action buttons
+            document.querySelectorAll('.delete-btn').forEach(button => {
+                button.addEventListener('click', (event) => {
+                    const id = event.currentTarget.getAttribute('data-student-id');
+                    // Uses the standard browser confirm dialog
+                    if (confirm(`Are you sure you want to delete student ID ${id}?`)) {
+                        deleteStudent(id);
+                    }
+                });
+            });
+
+            document.querySelectorAll('.edit-btn').forEach(button => {
+                button.addEventListener('click', (event) => {
+                    // Get the student object data from the button's attribute
+                    const studentData = JSON.parse(event.currentTarget.getAttribute('data-student'));
+                    openEditModal(studentData);
+                });
+            });
+        }
+
+
+        // --- Event Listeners and Initialization ---
+
+        registrationForm.addEventListener('submit', function(event) {
+            event.preventDefault();
+            
+            const name = document.getElementById('name').value.trim();
+            const age = parseInt(document.getElementById('age').value);
+            const major = document.getElementById('major').value.trim();
+
+            if (name && age && major) {
+                addStudent({ name, age, major });
+            } else {
+                showMessage('Please fill out all fields correctly.', 'error');
+            }
+        });
+
+        editForm.addEventListener('submit', function(event) {
+            event.preventDefault();
+            
+            const id = document.getElementById('edit-id').value;
+            const name = document.getElementById('edit-name').value.trim();
+            const age = parseInt(document.getElementById('edit-age').value);
+            const major = document.getElementById('edit-major').value.trim();
+            
+            if (id && name && age && major) {
+                // The API needs the ID in the body as well for the update
+                updateStudent(id, { id: Number(id), name, age, major });
+            } else {
+                showMessage('Edit fields are incomplete.', 'error');
+            }
+        });
+        
+        // This closes the modal if the user clicks outside the inner box
+        editModal.addEventListener('click', (event) => {
+            if (event.target.id === 'edit-modal') {
+                closeEditModal();
+            }
+        });
+
+        // Initialize: Fetch the student list when the page loads
+        document.addEventListener('DOMContentLoaded', fetchStudents);
+
+    </script>
+</body>
+</html>
